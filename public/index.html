@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utility Reporting & Monitoring System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-bolt"></i>
+                    <span>UtilityConnect Ghana</span>
+                </div>
+                <nav class="nav-menu">
+                    <a href="#" class="nav-link active" data-section="dashboard">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                    <a href="#" class="nav-link resident-only" data-section="report">
+                        <i class="fas fa-exclamation-triangle"></i> Report Issue
+                    </a>
+                    <a href="#" class="nav-link resident-only" data-section="tracking">
+                        <i class="fas fa-chart-line"></i> Consumption
+                    </a>
+                    <a href="#" class="nav-link provider-only" data-section="provider" style="display: none;">
+                        <i class="fas fa-users-cog"></i> Management
+                    </a>
+                    <a href="#" class="nav-link technician-only" data-section="technician" style="display: none;">
+                        <i class="fas fa-wrench"></i> My Jobs
+                    </a>
+                    <a href="#" class="nav-link" data-section="reports">
+                        <i class="fas fa-list"></i> Reports
+                    </a>
+                </nav>
+                <div class="user-menu">
+                    <div class="user-info">
+                        <i class="fas fa-user-circle"></i>
+                        <span id="userName">Guest</span>
+                    </div>
+                    <button id="logoutBtn" class="btn btn-secondary" style="display: none;">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Login Section -->
+            <section id="loginSection" class="section active">
+                <div class="login-container">
+                    <div class="login-card">
+                        <div class="login-header">
+                            <i class="fas fa-bolt"></i>
+                            <h2>UtilityConnect Ghana</h2>
+                            <p>Report and Monitor Utility Services Across Ghana</p>
+                            <p class="app-tagline">
+                                Empowering Ghanaians to report and resolve utility issues — faster, easier, together.
+                            </p>
+                        </div>
+                        
+                        <div class="login-tabs">
+                            <button class="tab-btn active" data-tab="login">Login</button>
+                            <button class="tab-btn" data-tab="register">Register</button>
+                        </div>
+
+                        <!-- Login Form -->
+                        <form id="loginForm" class="auth-form active">
+                            <div class="form-group">
+                                <label><i class="fas fa-envelope"></i> Email</label>
+                                <input type="email" name="email" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-lock"></i> Password</label>
+                                <input type="password" name="password" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </button>
+                            <p class="login-intro">
+                                  UtilityConnect Ghana lets you report outages, leaks, and consumption problems in your area.<br>
+                              <strong>Together, we make utilities more reliable.</strong>
+                        </p>
+                        </form>
+                        
+
+
+                        <!-- Register Form -->
+                        <form id="registerForm" class="auth-form">
+                            <div class="form-group">
+                                <label><i class="fas fa-user"></i> Full Name</label>
+                                <input type="text" name="name" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-envelope"></i> Email</label>
+                                <input type="email" name="email" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-lock"></i> Password</label>
+                                <input type="password" name="password" required>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fas fa-user-tag"></i> Role</label>
+                                <select name="role" id="roleSelect" required onchange="handleRoleChange()">
+                                    <option value="resident">Resident</option>
+                                    <option value="provider">Provider (Management)</option>
+                                    <option value="technician">Technician</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="phoneGroup" style="display: none;">
+                                <label><i class="fas fa-phone"></i> Phone Number</label>
+                                <input type="tel" name="phone" placeholder="+233 XX XXX XXXX">
+                            </div>
+                            <div class="form-group" id="specializationGroup" style="display: none;">
+                                <label><i class="fas fa-tools"></i> Specialization</label>
+                                <select name="specialization">
+                                    <option value="">Select Specialization</option>
+                                    <option value="water">Water Systems</option>
+                                    <option value="electricity">Electrical Systems</option>
+                                    <option value="both">Both Water & Electricity</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full">
+                                <i class="fas fa-user-plus"></i> Register
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section">
+                <div class="dashboard-header">
+                    <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
+                    <div class="alert-banner" id="alertBanner" style="display: none;">
+                        <i class="fas fa-bell"></i>
+                        <span id="alertText">System Alert</span>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon water">
+                            <i class="fas fa-tint"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="waterReports">0</h3>
+                            <p>Water Issues</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon electricity">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="electricityReports">0</h3>
+                            <p>Electricity Issues</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="pendingReports">0</h3>
+                            <p>Pending Reports</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon resolved">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="resolvedReports">0</h3>
+                            <p>Resolved Issues</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-content">
+                    <div class="recent-reports">
+                        <h2><i class="fas fa-history"></i> Recent Reports</h2>
+                        <div id="recentReportsList" class="reports-list">
+                            <!-- Recent reports will be loaded here -->
+                        </div>
+                    </div>
+                    <div class="quick-actions">
+                        <h2><i class="fas fa-flash"></i> Quick Actions</h2>
+                        <div class="action-buttons">
+                            <button class="action-btn water-btn" onclick="quickReport('water', 'leak')">
+                                <i class="fas fa-tint"></i>
+                                <span>Report Water Leak</span>
+                            </button>
+                            <button class="action-btn electricity-btn" onclick="quickReport('electricity', 'outage')">
+                                <i class="fas fa-bolt"></i>
+                                <span>Report Power Outage</span>
+                            </button>
+                            <button class="action-btn tracking-btn" onclick="showSection('tracking')">
+                                <i class="fas fa-chart-line"></i>
+                                <span>View Consumption</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Report Issue Section -->
+            <section id="report" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-exclamation-triangle"></i> Report Utility Issue</h1>
+                    <p>Report water or electricity issues for quick resolution</p>
+                </div>
+
+                <form id="reportForm" class="report-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label><i class="fas fa-cog"></i> Utility Type *</label>
+                            <select name="type" required>
+                                <option value="">Select Utility Type</option>
+                                <option value="water">Water</option>
+                                <option value="electricity">Electricity</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-tag"></i> Issue Category *</label>
+                            <select name="category" required>
+                                <option value="">Select Category</option>
+                                <option value="leak">Leak</option>
+                                <option value="outage">Outage</option>
+                                <option value="maintenance">Maintenance Required</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label><i class="fas fa-map-marker-alt"></i> Location *</label>
+                            <input type="text" name="location" placeholder="e.g., Accra, Kumasi, Takoradi, Tamale, or specific address" required>
+                            <small style="color: #6b7280; font-size: 0.9rem;">Tip: You can search for major Ghanaian cities on the map above</small>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-exclamation-circle"></i> Urgency Level *</label>
+                            <select name="urgency" required>
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High - Emergency</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-align-left"></i> Description *</label>
+                        <textarea name="description" rows="4" placeholder="Describe the issue in detail..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-camera"></i> Photos (Optional)</label>
+                        <div class="photo-upload">
+                            <input type="file" id="photoInput" accept="image/*" multiple>
+                            <div class="photo-preview" id="photoPreview">
+                                <div class="photo-placeholder">
+                                    <i class="fas fa-camera"></i>
+                                    <p>Click to add photos</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-map"></i> Location on Map (Optional)</label>
+                        <div id="mapContainer" class="map-container"></div>
+                        <input type="hidden" name="coordinates" id="coordinatesInput">
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-large">
+                            <i class="fas fa-paper-plane"></i> Submit Report
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                            <i class="fas fa-redo"></i> Reset Form
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Consumption Tracking Section -->
+            <section id="tracking" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-chart-line"></i> Consumption Tracking</h1>
+                    <p>Monitor your utility consumption and prepaid balances</p>
+                </div>
+
+                <div class="tracking-tabs">
+                    <button class="tab-btn active" data-tab="water-tracking">Water</button>
+                    <button class="tab-btn" data-tab="electricity-tracking">Electricity</button>
+                </div>
+
+                <!-- Water Tracking -->
+                <div id="water-tracking" class="tracking-content active">
+                    <div class="consumption-form-card">
+                        <h3><i class="fas fa-tint"></i> Record Water Reading</h3>
+                        <form id="waterForm" class="consumption-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Meter Reading *</label>
+                                    <input type="number" step="0.01" name="reading" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Unit</label>
+                                    <select name="unit">
+                                        <option value="liters">Liters</option>
+                                        <option value="cubic_meters">Cubic Meters</option>
+                                        <option value="gallons">Gallons</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Prepaid Balance</label>
+                                    <input type="number" step="0.01" name="prepaidBalance" placeholder="0.00">
+                                </div>
+                                <div class="form-group">
+                                    <label>Meter Number</label>
+                                    <input type="text" name="meterNumber" placeholder="Enter meter number">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Record Reading
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="consumption-chart">
+                        <h3>Water Consumption Trend</h3>
+                        <div id="waterChart" class="chart-placeholder">
+                            <i class="fas fa-chart-area"></i>
+                            <p>Water consumption chart will appear here</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Electricity Tracking -->
+                <div id="electricity-tracking" class="tracking-content">
+                    <div class="consumption-form-card">
+                        <h3><i class="fas fa-bolt"></i> Record Electricity Reading</h3>
+                        <form id="electricityForm" class="consumption-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Meter Reading *</label>
+                                    <input type="number" step="0.01" name="reading" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Unit</label>
+                                    <select name="unit">
+                                        <option value="kwh">kWh</option>
+                                        <option value="units">Units</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Prepaid Balance</label>
+                                    <input type="number" step="0.01" name="prepaidBalance" placeholder="0.00">
+                                </div>
+                                <div class="form-group">
+                                    <label>Meter Number</label>
+                                    <input type="text" name="meterNumber" placeholder="Enter meter number">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Record Reading
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="consumption-chart">
+                        <h3>Electricity Consumption Trend</h3>
+                        <div id="electricityChart" class="chart-placeholder">
+                            <i class="fas fa-chart-area"></i>
+                            <p>Electricity consumption chart will appear here</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Provider Management Section -->
+            <section id="provider" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-users-cog"></i> Provider Management</h1>
+                    <p>Manage reports and assign technicians</p>
+                </div>
+
+                <div class="provider-tabs">
+                    <button class="tab-btn active" data-tab="pending-reports">Pending Reports</button>
+                    <button class="tab-btn" data-tab="technicians">Technicians</button>
+                    <button class="tab-btn" data-tab="all-reports">All Reports</button>
+                </div>
+
+                <!-- Pending Reports -->
+                <div id="pending-reports" class="provider-content active">
+                    <div class="reports-container" id="pendingReportsList">
+                        <!-- Pending reports will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Technicians Management -->
+                <div id="technicians" class="provider-content">
+                    <div class="technicians-container" id="techniciansList">
+                        <!-- Technicians will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- All Reports -->
+                <div id="all-reports" class="provider-content">
+                    <div class="reports-filters">
+                        <div class="filter-group">
+                            <label>Status:</label>
+                            <select id="providerStatusFilter">
+                                <option value="">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="assigned">Assigned</option>
+                                <option value="in-progress">In Progress</option>
+                                <option value="completed">Completed</option>
+                                <option value="resolved">Resolved</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Type:</label>
+                            <select id="providerTypeFilter">
+                                <option value="">All Types</option>
+                                <option value="water">Water</option>
+                                <option value="electricity">Electricity</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="reports-container" id="providerAllReportsList">
+                        <!-- All reports will be loaded here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Technician Dashboard Section -->
+            <section id="technician" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-wrench"></i> Technician Dashboard</h1>
+                    <p>View and manage your assigned jobs</p>
+                </div>
+
+                <div class="technician-tabs">
+                    <button class="tab-btn active" data-tab="my-assignments">My Assignments</button>
+                    <button class="tab-btn" data-tab="completed-jobs">Completed Jobs</button>
+                </div>
+
+                <!-- My Assignments -->
+                <div id="my-assignments" class="technician-content active">
+                    <div class="jobs-container" id="myAssignmentsList">
+                        <!-- Technician assignments will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Completed Jobs -->
+                <div id="completed-jobs" class="technician-content">
+                    <div class="jobs-container" id="completedJobsList">
+                        <!-- Completed jobs will be loaded here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- My Reports Section -->
+            <section id="reports" class="section">
+                <div class="section-header">
+                    <h1><i class="fas fa-list"></i> My Reports</h1>
+                    <p>Track the status of your utility reports</p>
+                </div>
+
+                <div class="reports-filters">
+                    <div class="filter-group">
+                        <label>Status:</label>
+                        <select id="statusFilter">
+                            <option value="">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="assigned">Assigned</option>
+                            <option value="in-progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="resolved">Resolved</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Type:</label>
+                        <select id="typeFilter">
+                            <option value="">All Types</option>
+                            <option value="water">Water</option>
+                            <option value="electricity">Electricity</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="userReportsList" class="reports-container">
+                    <!-- User reports will be loaded here -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notificationToast" class="notification-toast">
+        <div class="toast-content">
+            <i class="fas fa-check-circle"></i>
+            <span id="toastMessage">Success!</span>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
